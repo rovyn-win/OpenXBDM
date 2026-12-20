@@ -170,6 +170,7 @@ VOID FStopServ();
 LPCSTR SzNextCommand(DWORD *pi);
 VOID DoPluginCommand(PDMCONN pdmc, DWORD cch, LPSTR sz, LPSTR szResp, DWORD cchResp,
 	LPSTR szUnknown);
+VOID DmpReturnToFirmware(DWORD dwHow);
 
 // coz.c
 VOID CozListObjects(LPCSTR szDirectory, SOCKET s);

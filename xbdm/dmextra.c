@@ -23,7 +23,8 @@
 #define NOD3D // Its inline functions would add their tables
 #include "dmincludes.h"
 
-// The exports that the 2012 build doesn't have, and the commands of plugins.
+// The exports that the 2012 build doesn't have, the commands of plugins, and the
+// restart that leaves Wi-Fi first.
 // This section comes after all other code, so that the rest of XBDM keeps the
 // addresses of the 2012 build.
 #pragma code_seg(".dmextra")
@@ -207,34 +208,29 @@ VOID __stdcall DmFreePool(PVOID p)
 	ExFreePool(p);
 }
 
-DMHRAPI DmGetMemory(LPCVOID lpbAddr, DWORD cb, LPVOID lpbBuf,
-    LPDWORD pcbRet)
+// Reads (fSet FALSE) or writes cb bytes at dwAddr, checking each page once
+static __declspec(noinline) HRESULT HrCopyMemory(DWORD dwAddr, DWORD cb, PBYTE pb, BOOL fSet)
 {
-	DWORD page;
-	DWORD addr;
-	LPCSTR lpBuf = (LPCSTR)lpbBuf;
-	LPSTR lpAddr = (LPSTR)lpbAddr;
+	DWORD dwEnd = dwAddr + cb;
+	DWORD page = dwAddr + 0x1000;
 	BOOL pageValid = TRUE;
 
-	if(!lpbBuf)
+	if(!pb)
 		return E_INVALIDARG;
 
-	addr = (DWORD)lpbAddr;
-	page = addr + 0x1000;
-
-	while(pageValid && (addr < (DWORD)lpbAddr + cb))
+	while(pageValid && (dwAddr < dwEnd))
 	{
-		if((addr ^ page) & 0xFFFFF000)
+		if((dwAddr ^ page) & 0xFFFFF000)
 		{
-			page = addr & 0xFFFFF000;
-			pageValid = MmIsAddressValid((LPVOID)addr);
+			page = dwAddr & 0xFFFFF000;
+			pageValid = MmIsAddressValid((LPVOID)dwAddr);
 		}
 
 		if(pageValid)
-			pageValid = FGetMemory(addr, (PBYTE)lpBuf);
+			pageValid = fSet ? FSetMemory(dwAddr, *pb) : FGetMemory(dwAddr, pb);
 
-		lpBuf++;
-		addr++;
+		pb++;
+		dwAddr++;
 	}
 
 	if(!pageValid)
@@ -243,40 +239,41 @@ DMHRAPI DmGetMemory(LPCVOID lpbAddr, DWORD cb, LPVOID lpbBuf,
 	return XBDM_NOERR;
 }
 
+DMHRAPI DmGetMemory(LPCVOID lpbAddr, DWORD cb, LPVOID lpbBuf,
+    LPDWORD pcbRet)
+{
+	return HrCopyMemory((DWORD)lpbAddr, cb, (PBYTE)lpbBuf, FALSE);
+}
+
 DMHRAPI DmSetMemory(LPVOID lpbAddr, DWORD cb, LPCVOID lpbBuf,
     LPDWORD pcbRet)
 {
-	DWORD page;
-	DWORD addr;
-	LPCSTR lpBuf = (LPCSTR)lpbBuf;
-	LPSTR lpAddr = (LPSTR)lpbAddr;
-	BOOL pageValid = TRUE;
+	return HrCopyMemory((DWORD)lpbAddr, cb, (PBYTE)lpbBuf, TRUE);
+}
 
-	if(!lpbBuf)
-		return E_INVALIDARG;
+// The Wi-Fi driver of dashboard 17559 (nomni.xex, always at the same address)
+#define NOMNI_DISCONNECT_SLOT	0x910CFAA8 // its routine that leaves the network, in the device's table
+#define NOMNI_DISCONNECT		0x91097500
+#define NOMNI_STATE				0x910D1088 // the upper half is 4 while connected
+#define NOMNI_WORK				0x910D08F0 // 0x400 until its worker thread takes the request
 
-	addr = (DWORD)lpbAddr;
-	page = addr + 0x1000;
+// Restarts or turns off the console. On Wi-Fi, it first tells the access point that the
+// console is leaving. Many routers otherwise still count the old connection and refuse the
+// console for 15 to 50 seconds after it comes back.
+__declspec(noinline) VOID DmpReturnToFirmware(DWORD dwHow)
+{
+	PDWORD pdw = (PDWORD)NOMNI_DISCONNECT_SLOT;
+	int i;
 
-	while(pageValid && (addr < (DWORD)lpbAddr + cb))
+	if(MmIsAddressValid(pdw) && *pdw == NOMNI_DISCONNECT && (*(PDWORD)NOMNI_STATE >> 16) == 4)
 	{
-		if((addr ^ page) & 0xFFFFF000)
-		{
-			page = addr & 0xFFFFF000;
-			pageValid = MmIsAddressValid((LPVOID)addr);
-		}
-
-		if(pageValid)
-			pageValid = FSetMemory(addr, *lpBuf);
-
-		lpBuf++;
-		addr++;
+		((VOID (*)(VOID))NOMNI_DISCONNECT)();
+		for(i = 0;i < 50 && (*(volatile DWORD*)NOMNI_WORK & 0x400);i++)
+			Sleep(10);
+		Sleep(500); // time to send the frame
 	}
 
-	if(!pageValid)
-		return XBDM_MEMUNMAPPED;
-
-	return XBDM_NOERR;
+	HalReturnToFirmware(dwHow);
 }
 
 DMHRAPI DmWalkLoadedModules(PDM_WALK_MODULES *ppdwm, PDMN_MODLOAD pdml)

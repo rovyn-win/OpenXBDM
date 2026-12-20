@@ -376,7 +376,7 @@ DMHRAPI DmRebootEx(DWORD dwFlags, LPCSTR szImagePath, LPCSTR szMediaPath, LPCSTR
 		if(KeGetCurrentIrql() >= DISPATCH_LEVEL)
 			HalReturnToFirmware(1);
 
-		HalReturnToFirmware(6);
+		DmpReturnToFirmware(6);
 	}
 
 	if(dwFlags & DMBOOT_TITLE)

@@ -786,8 +786,9 @@ ULONG __stdcall ServerThread(LPVOID lpParam)
 
 	do
 	{
-		// Well, this IS the server thread, so if we can't start a server then screw you
-		Sleep(5000);
+		// Try again until the network stack takes sockets. The 2012 build waited 5 seconds
+		// first, which kept the console hidden for that long after every boot.
+		Sleep(500);
 		sockServ = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 	} while(sockServ == INVALID_SOCKET);
 
@@ -1134,7 +1135,7 @@ DMHRAPI HrReboot(LPCSTR szCommand, LPSTR szResponse,
 
 	FStopServ();
 
-	HalReturnToFirmware(6);
+	DmpReturnToFirmware(6);
 	return XBDM_NOERR;
 }
 
@@ -1183,7 +1184,7 @@ DMHRAPI HrShutdown(LPCSTR szCommand, LPSTR szResponse,
 
 	FStopServ();
 
-	HalReturnToFirmware(5);
+	DmpReturnToFirmware(5);
 	return XBDM_NOERR;
 }
 
