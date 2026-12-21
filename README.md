@@ -8,7 +8,6 @@ This fork is supposed to be as faithful as possible to the original XBDM for bac
 
 Licensed under the [MIT License](LICENSE).
 Platform headers are supplied separately, you must acquire them if you want to compile this from source. <br>
-Please read: [DEPENDENCIES.md](DEPENDENCIES.md).
 
 <br>
 <br>
