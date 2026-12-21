@@ -7,7 +7,6 @@ Originally created by Nathan LeRoux, this fork was optimized and tweaked to fix 
 This fork is supposed to be as faithful as possible to the original XBDM for backwards compatibility reasons, while fixing some bugs and improving stability.
 
 Licensed under the [MIT License](LICENSE).
-Platform headers are supplied separately, you must acquire them if you want to compile this from source. <br>
 
 <br>
 <br>
