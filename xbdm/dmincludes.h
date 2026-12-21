@@ -25,11 +25,10 @@
 
 #include <xtl.h>
 #include <xboxmath.h>
-#include <xamp.h>
+#include "kernel.h"
 #include <xbdm.h>
 #include <stdio.h>
 
-#include "ntstatus.h"
 #include "file.h"
 #include "ini.h"
 

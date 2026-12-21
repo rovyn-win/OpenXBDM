@@ -81,31 +81,31 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Xbox 360'">
     <LinkIncremental>false</LinkIncremental>
     <OutputFile>$(OutDir)$(TargetName).dll</OutputFile>
-    <IncludePath>imp/;$(IncludePath)</IncludePath>
+    <IncludePath>$(IncludePath)</IncludePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='CodeAnalysis|Xbox 360'">
     <LinkIncremental>true</LinkIncremental>
-    <IncludePath>imp/;$(IncludePath)</IncludePath>
+    <IncludePath>$(IncludePath)</IncludePath>
     <OutputFile>$(OutDir)$(TargetName).dll</OutputFile>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Profile|Xbox 360'">
     <LinkIncremental>false</LinkIncremental>
-    <IncludePath>imp/;$(IncludePath)</IncludePath>
+    <IncludePath>$(IncludePath)</IncludePath>
     <OutputFile>$(OutDir)$(TargetName).dll</OutputFile>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Profile_FastCap|Xbox 360'">
     <LinkIncremental>false</LinkIncremental>
-    <IncludePath>imp/;$(IncludePath)</IncludePath>
+    <IncludePath>$(IncludePath)</IncludePath>
     <OutputFile>$(OutDir)$(TargetName).dll</OutputFile>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Xbox 360'">
     <LinkIncremental>false</LinkIncremental>
-    <IncludePath>imp/;$(IncludePath)</IncludePath>
+    <IncludePath>$(IncludePath)</IncludePath>
     <OutputFile>$(OutDir)$(TargetName).dll</OutputFile>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release_LTCG|Xbox 360'">
     <LinkIncremental>false</LinkIncremental>
-    <IncludePath>imp/;$(IncludePath)</IncludePath>
+    <IncludePath>$(IncludePath)</IncludePath>
     <OutputFile>$(OutDir)$(TargetName).dll</OutputFile>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Xbox 360'">
@@ -350,25 +350,8 @@
     <ClInclude Include="dmserv.h" />
     <ClInclude Include="file.h" />
     <ClInclude Include="hvx.h" />
-    <ClInclude Include="imp\automation.h" />
-    <ClInclude Include="imp\cabinet.h" />
-    <ClInclude Include="imp\consolecert.h" />
-    <ClInclude Include="imp\contentpkg.h" />
-    <ClInclude Include="imp\KernelExports.h" />
-    <ClInclude Include="imp\kernelp.h" />
-    <ClInclude Include="imp\xamcache.h" />
-    <ClInclude Include="imp\xamdbg.h" />
-    <ClInclude Include="imp\xamp.h" />
-    <ClInclude Include="imp\xboxp.h" />
-    <ClInclude Include="imp\xcabinet.h" />
-    <ClInclude Include="imp\xdbg.h" />
-    <ClInclude Include="imp\XeCrypt.h" />
-    <ClInclude Include="imp\xex.h" />
-    <ClInclude Include="imp\xexhv.h" />
-    <ClInclude Include="imp\xinput.h" />
-    <ClInclude Include="imp\xonlinep.h" />
     <ClInclude Include="ini.h" />
-    <ClInclude Include="imp\ntstatus.h" />
+    <ClInclude Include="kernel.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
