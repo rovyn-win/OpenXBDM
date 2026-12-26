@@ -40,6 +40,7 @@
 #pragma comment(linker, "/include:NtWaitForSingleObjectEx")
 #pragma comment(linker, "/include:NtOpenFile")
 #pragma comment(linker, "/include:KeDelayExecutionThread")
+#pragma comment(linker, "/include:DebugBreak")
 
 // A command that a plugin registered through ordinal 30 or 72. These stay in
 // the list for good, because the server thread walks it without a lock.
@@ -334,4 +335,30 @@ DMHRAPI DmSuspendThread(DWORD dwThreadId)
 DMHRAPI DmResumeThread(DWORD dwThreadId)
 {
 	return HrSetSuspended(dwThreadId, FALSE);
+}
+
+// .dmextra is full. The rest goes into the unused space after the last function of the 2012 build.
+#pragma code_seg(".xedata$z")
+
+// The module after ple in the loader's list, NULL after the last one. A module that is just being
+// loaded or unloaded can be in the list without its memory. Reading its header would stop the console.
+__declspec(noinline) PLIST_ENTRY DmpNextModule(PLIST_ENTRY ple)
+{
+	PVOID pvBase;
+
+	while((ple = ple->Flink) != g_dmDebug.PsLoadedModuleList)
+	{
+		pvBase = CONTAINING_RECORD(ple, LDR_DATA_TABLE_ENTRY, InLoadOrderLinks)->ImageBase;
+		if(MmIsAddressValid(pvBase) && RtlImageNtHeader(pvBase))
+			return ple;
+	}
+
+	return NULL;
+}
+
+// XBDM can't run here and gets unloaded: nothing may call it after that
+__declspec(noinline) VOID DmpStartFailed()
+{
+	ExRegisterThreadNotification(&threadRegistration, FALSE);
+	ExRegisterTitleTerminateNotification(&titleRegistration, FALSE);
 }

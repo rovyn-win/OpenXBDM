@@ -124,11 +124,11 @@ DMHRAPI DmWalkLoadedModulesEx(PDM_WALK_MODULES *ppdwm, PDMN_MODLOAD_EX pdml)
 
 		irql = KfAcquireSpinLock(g_dmDebug.XexLoadedModuleListLock);
 
-		plemod = g_dmDebug.PsLoadedModuleList->Flink;
-		while(plemod != g_dmDebug.PsLoadedModuleList)
+		plemod = g_dmDebug.PsLoadedModuleList;
+		DM_NOP
+		while((plemod = DmpNextModule(plemod)) != NULL)
 		{
 			pldte = CONTAINING_RECORD(plemod, LDR_DATA_TABLE_ENTRY, InLoadOrderLinks);
-			plemod = plemod->Flink;
 
 			pdwm = (PDM_WALK_MODULES)DmAllocatePoolWithTag(sizeof(DM_WALK_MODULES), 'dmwm');
 

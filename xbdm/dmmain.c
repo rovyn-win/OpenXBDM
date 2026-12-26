@@ -123,13 +123,13 @@ BOOL DmDllMain()
 	if(FAILED(XexGetModuleHandle("xboxkrnl.exe", &g_dmGlobals.hKernel)))
 	{
 		DbgPrint("[xbdm] Failed to get kernel handle\n");
-		DebugBreak();
+		DmpStartFailed();
 		return FALSE;
 	}
 	if(FAILED(XexGetModuleHandle("xam.xex", &g_dmGlobals.hXam)))
 	{
 		DbgPrint("[xbdm] Failed to get xam handle\n");
-		DebugBreak();
+		DmpStartFailed();
 		return FALSE;
 	}
 	if(FAILED(XexGetModuleHandle("launch.xex", &g_dmGlobals.hDashlaunch)))
@@ -138,7 +138,7 @@ BOOL DmDllMain()
 
 		// Only fail in jtag build
 #ifndef _DEBUG
-		DebugBreak();
+		DmpStartFailed();
 		return FALSE;
 #else
 		DbgPrint("[xbdm] hooking the trap handler (DEVKIT)\n");
@@ -153,7 +153,7 @@ BOOL DmDllMain()
 		
 		// Only fail in jtag build
 #ifndef _DEBUG
-		DebugBreak();
+		DmpStartFailed();
 		return FALSE;
 #endif
 	}

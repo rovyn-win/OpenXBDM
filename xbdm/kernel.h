@@ -24,7 +24,7 @@ typedef unsigned __int64 QWORD;
 #define STATUS_UNSUCCESSFUL				((NTSTATUS)0xC0000001L)
 #define STATUS_ACCESS_DENIED			((NTSTATUS)0xC0000022L)
 #define STATUS_OBJECT_NAME_COLLISION	((NTSTATUS)0xC0000035L)
-#define STATUS_NOT_SAME_DEVICE			((NTSTATUS)0xC00000D4L)
+#define STATUS_NOT_SAME_DEVICE			((NTSTATUS)0xC00000D4L)
 
 // Checks that only debug builds make. XBDM defines RtlAssert itself (dmbreak.c).
 VOID __stdcall RtlAssert(LPCSTR FailedAssertion, LPCSTR FileName, ULONG LineNumber, PCHAR Message);
@@ -160,13 +160,13 @@ typedef enum _FILE_INFORMATION_CLASS
 
 // NtCreateFile: what to do with the file
 #define FILE_OPEN			0x00000001
-#define FILE_CREATE			0x00000002
+#define FILE_CREATE			0x00000002
 #define FILE_OVERWRITE_IF	0x00000005
 
 // NtCreateFile options
 #define FILE_SYNCHRONOUS_IO_NONALERT	0x00000020
 #define FILE_DIRECTORY_FILE				0x00000001
-#define FILE_NON_DIRECTORY_FILE			0x00000040
+#define FILE_NON_DIRECTORY_FILE			0x00000040
 
 typedef struct _FILE_DIRECTORY_INFORMATION
 {
@@ -339,6 +339,14 @@ typedef struct _EX_TITLE_TERMINATE_REGISTRATION
 	LIST_ENTRY ListEntry;
 } EX_TITLE_TERMINATE_REGISTRATION, *PEX_TITLE_TERMINATE_REGISTRATION;
 
+// The kernel's clocks
+typedef struct _KTIMESTAMP_BUNDLE
+{
+	ULONGLONG InterruptTime; // 100 ns units since the start
+	ULONGLONG SystemTime; // 100 ns units since 1601
+	DWORD TickCount; // milliseconds since the start
+} KTIMESTAMP_BUNDLE, *PKTIMESTAMP_BUNDLE;
+
 typedef struct _KERNEL_VERSION
 {
 	WORD Major;
@@ -398,7 +406,7 @@ extern CONST LPCSTR ExLoadedImageName;
 extern PXBOX_HARDWARE_INFO XboxHardwareInfo;
 extern PKERNEL_VERSION XboxKrnlBaseVersion;
 extern PKERNEL_VERSION XboxKrnlVersion;
-extern DWORD *KeTimeStampBundle;
+extern PKTIMESTAMP_BUNDLE KeTimeStampBundle;
 
 // Exported functions. Their types and their order both shape the built image:
 // the linker lays out the import table in the order they are declared here.
@@ -413,7 +421,7 @@ VOID ExRegisterThreadNotification(PEX_THREAD_REGISTRATION pRegistration, BOOL Re
 VOID ExRegisterTitleTerminateNotification(PEX_TITLE_TERMINATE_REGISTRATION pRegistration, BOOL Register);
 
 VOID HalReturnToFirmware(DWORD dwPowerDownMode);
-HRESULT HalOpenCloseODDTray(BOOL Open);
+HRESULT HalOpenCloseODDTray(BOOL Open);
 
 VOID KeEnterCriticalRegion();
 VOID KeLeaveCriticalRegion();
@@ -484,7 +492,7 @@ int __cdecl RtlSnprintf(CHAR *Buffer, int SizeInBytes, const CHAR *Format, ...);
 int __cdecl RtlVsnprintf(CHAR *Buffer, int SizeInBytes, const CHAR *Format, va_list va);
 
 VOID VdDisplayFatalError(DWORD Error);
-VOID VdGetCurrentDisplayInformation(PDISPLAY_INFORMATION DisplayInfo);
+VOID VdGetCurrentDisplayInformation(PDISPLAY_INFORMATION DisplayInfo);
 NTSTATUS XeKeysGetConsoleID(PVOID KeyBuffer, char *KeyString);
 NTSTATUS XexGetModuleHandle(LPCSTR XexName, HMODULE *ModuleHandle);
 NTSTATUS XexGetProcedureAddress(HMODULE ModuleHandle, DWORD dwOrdinal, PVOID OutAddress);

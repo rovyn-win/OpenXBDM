@@ -764,6 +764,42 @@ __declspec(noinline) VOID AnswerName(SOCKET s)
 		sendto(s, (char*)&nm, cbPkt, 0, (SOCKADDR*)&sin, cbAddr);
 }
 
+// These take the arguments of the functions they replace, so that ServerThread keeps its code.
+// Named here, they are not optimized for their only caller. For the section, see dmextra.c.
+#pragma comment(linker, "/include:DmpBind")
+#pragma comment(linker, "/include:DmpSelect")
+#pragma code_seg(push, ".xedata$z")
+
+// Opens the port, and keeps trying if that fails
+__declspec(noinline) int DmpBind(int Network, SOCKET s, const SOCKADDR *name, int namelen)
+{
+	while(NetDll_bind(Network, s, name, namelen))
+		Sleep(500);
+
+	return 0;
+}
+
+// The server thread's select. It returns at once while a connection has more to send or
+// another command waiting, and otherwise waits up to 10 ms for the network. Without this wait,
+// the server thread kept hardware thread 2 about 90% busy.
+__declspec(noinline) int DmpSelect(int Network, int nfds, fd_set *readfds, fd_set *writefds, fd_set *exceptfds,
+	struct timeval *timeout)
+{
+	int i;
+
+	timeout->tv_usec = 10000;
+	for(i = 0;i < CONNECTION_MAX;i++)
+		if(rgdmc[i].bConversation || rgdmc[i].dwRecv)
+			timeout->tv_usec = 0;
+
+	i = NetDll_select(Network, nfds, readfds, writefds, exceptfds, timeout);
+	if(i < 0)
+		Sleep(10); // it did not wait
+
+	return i;
+}
+#pragma code_seg(pop)
+
 ULONG __stdcall ServerThread(LPVOID lpParam)
 {
 	SOCKET sock;
@@ -792,26 +828,28 @@ ULONG __stdcall ServerThread(LPVOID lpParam)
 		sockServ = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 	} while(sockServ == INVALID_SOCKET);
 
+	// A failure below used to call DebugBreak, which stopped the whole console. XBDM goes on
+	// instead, and DM_NOP keeps the size of the code.
 	bReuse = TRUE;
 	if(setsockopt(sockServ, SOL_SOCKET, SO_DECRYPTSOCK, (char*)&bReuse, sizeof(bReuse)))
 	{
 		DbgPrint("[xbdm] failed %i\n", WSAGetLastError());
-		DebugBreak();
+		DM_NOP
 	}
 	if(setsockopt(sockServ, SOL_SOCKET, SO_REUSEADDR, (char*)&bReuse, sizeof(bReuse)))
 	{
 		DbgPrint("[xbdm] failed %i\n", WSAGetLastError());
-		DebugBreak();
+		DM_NOP
 	}
 
 	sin.sin_family = AF_INET;
 	sin.sin_port = 730;
 	sin.sin_addr.s_addr = INADDR_ANY;
-	if(bind(sockServ, (SOCKADDR*)&sin, sizeof(sin))
+	if(DmpBind(DMNETWORK, sockServ, (SOCKADDR*)&sin, sizeof(sin))
 		|| listen(sockServ, 8))
 	{
 		DbgPrint("[xbdm] failed %i\n", WSAGetLastError());
-		DebugBreak();
+		DM_NOP
 		goto abortsocket;
 	}
 
@@ -819,22 +857,22 @@ ULONG __stdcall ServerThread(LPVOID lpParam)
 	if(setsockopt(sockName, SOL_SOCKET, SO_DECRYPTSOCK, (char*)&bReuse, sizeof(bReuse)))
 	{
 		DbgPrint("[xbdm] failed %i\n", WSAGetLastError());
-		DebugBreak();
+		DM_NOP
 	}
 	if(setsockopt(sockName, SOL_SOCKET, SO_REUSEADDR, (char*)&bReuse, sizeof(bReuse)))
 	{
 		DbgPrint("[xbdm] failed %i\n", WSAGetLastError());
-		DebugBreak();
+		DM_NOP
 	}
 	if(setsockopt(sockName, SOL_SOCKET, SO_BROADCAST, (char*)&bReuse, sizeof(bReuse)))
 	{
 		DbgPrint("[xbdm] failed %i\n", WSAGetLastError());
-		DebugBreak();
+		DM_NOP
 	}
 	if(bind(sockName, (SOCKADDR*)&sin, sizeof(sin)))
 	{
 		DbgPrint("[xbdm] failed %i\n", WSAGetLastError());
-		DebugBreak();
+		DM_NOP
 	}
 
 	DbgPrint("[xbdm] server started\n");
@@ -882,7 +920,8 @@ ULONG __stdcall ServerThread(LPVOID lpParam)
 
 		ProcessQueuedNotifications();
 
-		select(0, &readfds, &writefds, NULL, &timeout);
+		// Waits for the network while there is nothing to do
+		DmpSelect(DMNETWORK, 0, &readfds, &writefds, NULL, &timeout);
 
 		if(FD_ISSET(sockName, &readfds))
 			AnswerName(sockName);
@@ -933,9 +972,8 @@ ULONG __stdcall ServerThread(LPVOID lpParam)
 	}
 
 abortsocket:
-	closesocket(sockServ);
-
-	DebugBreak();
+	// Written as one call, this takes as much code as in the 2012 build
+	ExTerminateThread(closesocket(sockServ));
 	return 0;
 }
 
@@ -2056,8 +2094,8 @@ DMHRAPI HrScreenshot(LPCSTR szCommand, LPSTR szResponse,
 
 	pdmcd->hr = DwChangeExecState(DMN_EXEC_STOP, TRUE, FALSE, FALSE);
 
-	dwStart = *KeTimeStampBundle;
-	while((*lpgpu & 0x80000000) && (*KeTimeStampBundle - dwStart < 5000))
+	dwStart = KeTimeStampBundle->TickCount;
+	while((*lpgpu & 0x80000000) && (KeTimeStampBundle->TickCount - dwStart < 5000))
 		Sleep(100);
 
 	if(*lpgpu & 0x80000000)
